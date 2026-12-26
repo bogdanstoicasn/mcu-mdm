@@ -1,4 +1,4 @@
-# BRANCH: MCXN23 performance line
+# BRANCH: MCXN23x, Cortex-M33.
 version: 1
 
 type: tree_branch
@@ -9,13 +9,13 @@ branch: n23
 build:
   hal_dir: hal/mcx/cortex-m33
   startup: hal/mcx/cortex-m33/startup_mcxn23x.c
-  flags:
+  flags:                        # the float flags must match at link, to pick the right libc/libgcc
     compile: [-mcpu=cortex-m33, -mfpu=fpv5-sp-d16, -mfloat-abi=hard]
-    link: [-mcpu=cortex-m33, -Thal/mcx/cortex-m33/linker.ld]
-  
-commands:                       # erase and flash-recover connect under reset, for a sleeping or locked core
-  erase: TODO
-  flash-recover: TODO
+    link: [-mcpu=cortex-m33, -mfpu=fpv5-sp-d16, -mfloat-abi=hard, -Thal/mcx/cortex-m33/linker.ld]
+
+commands:                       # FRDM-MCXN236, on-board MCU-Link
+  flash: LinkServer flash MCX{node} load {image}.elf
+  erase: LinkServer flash MCX{node} erase
 
 dist:
   files: [hal/mcx/cortex-m33/linker.ld, hal/mcx/cortex-m33/startup_mcxn23x.c]
@@ -23,6 +23,7 @@ dist:
 host:
   mcu_db: mcx/cortex-m33/MCXN236.svd
 
-nodes:                          # parts with the same density share their sizes (&anchor / *alias)
-  N235: {memory: {flash: {size: 512K, page: 8K}, ram: {size: 160K}}}
-  N236: {memory: {flash: {size: 1024K, page: 8K}, ram: {size: 288K}}}
+# ram is the block at 0x20000000 only (NXP linker scripts); SRAMX at 0x04000000 is left out.
+nodes:
+  N235: {memory: {flash: {size: 512K, page: 8K}, ram: {size: 128K}}, defines: {CPU_MCXN235VDF: 1}}
+  N236: {memory: {flash: {size: 1M, page: 8K}, ram: {size: 224K}}, defines: {CPU_MCXN236VDF: 1}}
