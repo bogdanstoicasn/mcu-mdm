@@ -8,7 +8,6 @@ skip when `MCU` is not set; the simulation tests start an emulator themselves an
 |---|---|---|---|
 | unit | `test/unit/` | 285 | nothing |
 | integration | `test/integration/` | 27 | nothing |
-| golden | `test/golden/` | 9 | nothing (about 25 seconds) |
 | hardware | `test/hardware/` | 53 | a board flashed with the MDT firmware, or Renode |
 | simulation | `test/simulation/` | 29 | Renode or simavr, and the part's toolchain (about 2 minutes per part) |
 
@@ -22,7 +21,6 @@ module name, so a single file works too.
 ```bash
 python3 -m test.pymdtest                  # everything (hardware skips without MCU)
 python3 -m test.pymdtest unit
-python3 -m test.pymdtest golden
 python3 -m test.pymdtest test_command_rules
 MCU=F030F4 python3 -m test.pymdtest hardware
 ```
@@ -69,30 +67,6 @@ wired to the fake MCU in the same process. Small targets come from `make_target(
 in-process fake MCU. Only the serial port is fake. It checks every command's packets and
 replies, long reads and writes, refused lines that send nothing, local commands, a watchpoint
 event, and how scripts stop.
-
-
-## Golden tests
-
-The whole tool, run the way a user runs it (`mcu_mdt.py <build_info> --script ...`), against
-`test/common/fake_mcu.py` on a TCP socket. The fake answers like `src/mcu_mdt.c` and imports
-nothing from `pc_tool`, so it can't drift with the code it tests.
-
-- `test_golden.py`: for three parts (ATmega328P, F030F4, F103C8), a script that uses every
-  command. Refused lines are left to the unit tests of `command_parser` and `command_rules`.
-  The contract kept exactly is in
-  `test/golden/expected/`: every packet on the wire, every WARNING/ERROR line, and how the
-  script ended. INFO wording is free to change. The parts' `build_info.yaml` and ELF are frozen
-  in `test/golden/fixtures/`.
-- `test_exit_status.py`: exit status 0 or 1, the link closed and the log footer written.
-- `test_install.py`: `pip install` into a fresh venv and run the installed `mcu-mdt`. Catches
-  data files missing from the package.
-
-After a deliberate change, record the new contract and read the diff before committing it:
-
-```bash
-python3 -m test.golden.record
-git diff test/golden/expected
-```
 
 
 ## Hardware tests
